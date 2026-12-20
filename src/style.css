@@ -796,6 +796,69 @@ select {
 .search:focus-within {
   border-color: #f59b89;
 }
+.searchBar {
+  scroll-margin-top: 16px;
+}
+.wordTools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 0;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.wordTools p {
+  margin: 0;
+}
+.wordPager {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+.wordPager button {
+  min-height: 42px;
+  padding: 8px 15px;
+  gap: 5px;
+}
+.wordPager button:disabled {
+  color: var(--sub);
+  border-color: var(--line);
+}
+.wordPager label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  color: var(--sub);
+}
+.wordPager input {
+  appearance: textfield;
+  width: 60px;
+  height: 42px;
+  text-align: center;
+  background: var(--light);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-weight: 600;
+  color: var(--red);
+}
+.wordPager input::-webkit-inner-spin-button,
+.wordPager input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.wordPager input:focus {
+  background: white;
+  border-color: var(--accent);
+}
+.wordTools ~ .wordRow {
+  scroll-margin-top: 80px;
+}
 .wordRow,
 .sample {
   width: 100%;
@@ -1430,6 +1493,12 @@ textarea {
   .search {
     width: 100%;
   }
+  .wordTools p span {
+    display: none;
+  }
+  .wordTools ~ .wordRow {
+    scroll-margin-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
 }
 @media (max-width: 680px) {
   .wrap {
@@ -1669,6 +1738,34 @@ textarea {
     flex: 1;
     font-size: 14px;
   }
+  .searchBar .filters select {
+    padding-inline: 6px;
+    min-width: 0;
+  }
+  .wordTools {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 10px 0;
+    gap: 8px;
+  }
+  .wordTools ~ .wordRow {
+    scroll-margin-top: 110px;
+  }
+  .wordPager {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .wordPager button {
+    padding-inline: 10px;
+    gap: 2px;
+    min-height: 44px;
+  }
+  .wordPager label {
+    gap: 5px;
+  }
+  .wordPager input {
+    width: 50px;
+  }
   .wordRow {
     display: grid;
     grid-template-columns: 1fr 1fr auto auto;
@@ -1795,5 +1892,13 @@ textarea {
   .scroll {
     gap: 13px;
     font-size: 13px;
+  }
+}
+@media (max-width: 355px) {
+  .wordPager button svg {
+    display: none;
+  }
+  .searchBar .filters select {
+    flex-basis: 40%;
   }
 }
