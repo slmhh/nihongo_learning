@@ -46,6 +46,7 @@ npm run test:e2e
 
 ## 内容和素材
 
+- [JLPT N1–N5 试题资料索引](resources/jlpt/README.md)收录两辑官方试题集的文件来源和校验信息。题本与听力保存在本地，未打包到网页中。
 - [策划书](日语小步-产品策划书.md)与[词书校验规则](wordbooks/wordbook-v1.schema.json)在项目中保留。导入时先校验结构，再校验跨记录引用和已有编号。
 - [插画原图、生成工具与完整提示词](artwork/PROMPTS.md)和浏览器使用的 [首页 WebP](public/rain.webp)、[词卡 WebP](public/illustrations.webp)分别保存。
 - [内置音频](public/audio/)使用 pyopenjtalk-plus 合成并做了静音裁剪、音量归一化和 MP3 编码。HTS Voice “Mei” 由 MMDAgent Project Team 发布，© 2009–2013 Nagoya Institute of Technology，见[原许可说明](public/audio/Mei-license.txt)和 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。这些是合成音，正式发布前建议逐条人工校音。
