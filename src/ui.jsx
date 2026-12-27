@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { X, Volume2, VolumeX, ArrowLeft } from 'lucide-react'
+import { X, Volume2, VolumeX, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { illustrations, shortDate, markHint } from './learning'
 
 export const Context = createContext(null)
@@ -38,6 +38,43 @@ export function Sound() {
     >
       {p.muted ? <VolumeX /> : <Volume2 />}
     </button>
+  )
+}
+export function Pager({ label, page, pages, onChange }) {
+  function jump(input) {
+    const value = input.valueAsNumber
+    if (Number.isInteger(value) && value >= 1 && value <= pages) onChange(value)
+    else input.value = page
+  }
+  return (
+    <div className="wordPager" role="group" aria-label={label}>
+      <button className="secondary" disabled={page === 1} onClick={() => onChange(page - 1)}>
+        <ChevronLeft size={17} />
+        上一页
+      </button>
+      <label>
+        <input
+          key={page}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={pages}
+          defaultValue={page}
+          aria-label="跳转到页码"
+          onFocus={(e) => e.target.select()}
+          onBlur={(e) => jump(e.target)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') e.target.value = page
+            if (e.key === 'Enter' || e.key === 'Escape') e.target.blur()
+          }}
+        />
+        / {pages} 页
+      </label>
+      <button className="secondary" disabled={page === pages} onClick={() => onChange(page + 1)}>
+        下一页
+        <ChevronRight size={17} />
+      </button>
+    </div>
   )
 }
 export function Modal({ title, close, children }) {

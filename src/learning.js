@@ -17,6 +17,8 @@ export const lessons = lessonTitles.map((title, i) => ({
 export function initial() {
   return {
     book: firstBook,
+    exams: {},
+    activeExam: null,
     muted: false,
     allowMedia: false,
     seen: {},

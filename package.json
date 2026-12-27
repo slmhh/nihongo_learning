@@ -12,9 +12,12 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.1",
+    "@zip.js/zip.js": "^2.29.0",
     "ajv": "^8.17.1",
     "idb": "^8.0.3",
     "lucide-react": "^0.552.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

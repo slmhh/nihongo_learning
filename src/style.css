@@ -211,7 +211,7 @@ nav button,
   width: 46px;
 }
 nav {
-  gap: clamp(15px, 2.6vw, 38px);
+  gap: clamp(12px, 1.7vw, 28px);
   height: 100%;
 }
 nav button {
@@ -1359,7 +1359,7 @@ textarea {
     width: 40px;
   }
   nav {
-    gap: 16px;
+    gap: 10px;
   }
   nav button {
     font-size: 14px;
@@ -1421,6 +1421,7 @@ textarea {
   }
   nav button {
     flex-direction: column;
+    padding-inline: 0;
     justify-content: center;
     font-size: 12px;
     font-weight: 500;
@@ -1895,6 +1896,9 @@ textarea {
   }
 }
 @media (max-width: 355px) {
+  nav button {
+    font-size: 11px;
+  }
   .wordPager button svg {
     display: none;
   }

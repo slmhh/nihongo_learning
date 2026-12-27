@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react'
 import {
   ArrowRight,
-  ChevronLeft,
   ChevronRight,
   FileDown,
   Upload,
@@ -10,7 +9,7 @@ import {
   AlertCircle,
   Repeat2,
 } from 'lucide-react'
-import { Modal, Empty, PageTitle, Lookup, useApp, BookSummary } from './ui'
+import { Modal, Empty, PageTitle, Lookup, useApp, BookSummary, Pager } from './ui'
 import { readBook } from './wordbook'
 import csvUrl from '../wordbooks/template-v1.csv?url'
 import jsonUrl from '../wordbooks/starter-v1.json?url'
@@ -200,43 +199,6 @@ function ImportTile() {
     </button>
   )
 }
-function WordPager({ page, pages, onChange }) {
-  function jump(input) {
-    const value = input.valueAsNumber
-    if (Number.isInteger(value) && value >= 1 && value <= pages) onChange(value)
-    else input.value = page
-  }
-  return (
-    <div className="wordPager" role="group" aria-label="单词列表分页">
-      <button className="secondary" disabled={page === 1} onClick={() => onChange(page - 1)}>
-        <ChevronLeft size={17} />
-        上一页
-      </button>
-      <label>
-        <input
-          key={page}
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={pages}
-          defaultValue={page}
-          aria-label="跳转到页码"
-          onFocus={(e) => e.target.select()}
-          onBlur={(e) => jump(e.target)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') e.target.value = page
-            if (e.key === 'Enter' || e.key === 'Escape') e.target.blur()
-          }}
-        />
-        / {pages} 页
-      </label>
-      <button className="secondary" disabled={page === pages} onClick={() => onChange(page + 1)}>
-        下一页
-        <ChevronRight size={17} />
-      </button>
-    </div>
-  )
-}
 
 export function Vocabulary() {
   const { book } = useApp()
@@ -363,7 +325,7 @@ function WordList() {
               </>
             )}
           </p>
-          {pages > 1 && <WordPager page={current} pages={pages} onChange={turnPage} />}
+          {pages > 1 && <Pager label="单词列表分页" page={current} pages={pages} onChange={turnPage} />}
         </div>
         {visible.map((c) => (
           <button key={c.key} className="wordRow" onClick={() => select(c)}>

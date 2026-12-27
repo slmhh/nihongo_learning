@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { House, Layers, RotateCcw, BookOpen, Settings, ChevronRight } from 'lucide-react'
+import { House, Layers, RotateCcw, BookOpen, Settings, ChevronRight, ClipboardCheck } from 'lucide-react'
 import { Context, useApp, Modal, Art, Sound, Empty } from './ui'
 import { restore, store, checkpoint, committed } from './storage'
 import { stopAudio, play } from './audio'
@@ -23,6 +23,8 @@ import { Books, Vocabulary, ImportDialog } from './books'
 import { Session, Summary } from './session'
 import './style.css'
 
+const Exams = React.lazy(() => import('./exams/Exams'))
+
 const tabs = [
   ['home', '今日学习', House, Home],
   [
@@ -37,6 +39,7 @@ const tabs = [
   ],
   ['vocab', '背单词', Layers, Vocabulary],
   ['review', '复习', RotateCcw, Review],
+  ['exam', '在线做题', ClipboardCheck, Exams],
   ['books', '我的词书', BookOpen, Books],
 ]
 const route = () => location.hash.slice(1) || 'home'
@@ -276,7 +279,9 @@ function App({ data, error }) {
         </div>
       )}
       <main className="wrap" key={page}>
-        <View />
+        <React.Suspense fallback={<p role="status">正在打开试卷…</p>}>
+          <View />
+        </React.Suspense>
       </main>
       {modal === 'import' && <ImportDialog save={saveBook} />}
       {modal === 'settings' && <SettingsDialog />}
@@ -326,7 +331,7 @@ function SettingsDialog() {
       </p>
       {confirm ? (
         <>
-          <p>将清空学习进度、笔记、复习计划和练习记录。导入的词书会保留。此操作无法撤销。</p>
+          <p>将清空学习进度、笔记、复习计划、答卷和练习记录。导入的词书会保留。此操作无法撤销。</p>
           <div className="line">
             <button className="secondary" onClick={() => setConfirm(false)}>
               取消
