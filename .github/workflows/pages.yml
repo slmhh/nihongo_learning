@@ -26,8 +26,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Publish the N5 wordbook at a stable URL
-        run: install -D -m 644 wordbooks/jlpt-n5-v1.json dist/wordbooks/jlpt-n5-v1.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

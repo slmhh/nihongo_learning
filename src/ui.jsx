@@ -176,7 +176,7 @@ export function CardDetail({ card: c }) {
       )}
       <div className="wordMeaning">
         {c.pos && <span className="chip">{c.pos}</span>}
-        {c.meaning}
+        <span>{c.meaning}</span>
       </div>
       {c.example_ja && (
         <div className="example">
@@ -205,6 +205,21 @@ function Similar({ c }) {
     </p>
   )
 }
+export function LevelCredit() {
+  return (
+    <>
+      改编自{' '}
+      <a href="https://github.com/5mdld/anki-jlpt-decks" target="_blank" rel="noreferrer">
+        egg rolls
+      </a>
+      ，按{' '}
+      <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">
+        CC BY-NC 4.0
+      </a>{' '}
+      许可使用
+    </>
+  )
+}
 export function Lookup({ card: c, close }) {
   const { p, change, today, notify } = useApp()
   const [note, setNote] = useState(p.notes[c.key] || '')
@@ -223,7 +238,16 @@ export function Lookup({ card: c, close }) {
           ))}
         </div>
       )}
-      {c.source && <p className="small muted">来源　{c.source}</p>}
+      {c.source && (
+        <p className="small muted">
+          来源　
+          {c.source.startsWith('改编自 egg rolls · https://github.com/5mdld/anki-jlpt-decks') ? (
+            <LevelCredit />
+          ) : (
+            c.source
+          )}
+        </p>
+      )}
       <p className="muted">
         {p.records[c.key] ? '下次复习　' + shortDate(p.records[c.key].due) : '还未学习这个词'}
       </p>
@@ -253,17 +277,31 @@ export function Lookup({ card: c, close }) {
 }
 export function BookSummary({ book: b, compact = false }) {
   const { p, lists } = useApp()
-  const list = lists.get(b.book_id),
-    done = list.filter((c) => p.records[c.key]).length
+  const list = lists.get(b.book_id)
+  const done = list?.filter((c) => p.records[c.key]).length ?? 0
+  const total = list?.length ?? b.count
   return (
     <div className={'bookInfo ' + (compact ? 'compact' : '')}>
-      <Art id={14} size={compact ? 74 : 92} />
+      {b.level ? (
+        <span className="levelCover" data-level={b.level} aria-hidden="true">
+          <span>JLPT</span>
+          <b>{b.level}</b>
+          <svg width="70" height="28" viewBox="0 0 70 28" fill="none">
+            <circle cx="49" cy="10" r="6" fill="#ffd7a2" />
+            <path d="M0 24L19 15L33 3L44 14L70 23V28H0Z" fill="white" opacity=".34" />
+            <path d="M20 15L33 3L44 14L36 11L32 14L29 11Z" fill="white" opacity=".95" />
+            <path d="M0 17L29 26L70 14V28H0Z" fill="#183148" opacity=".28" />
+          </svg>
+        </span>
+      ) : (
+        <Art id={14} size={compact ? 74 : 82} />
+      )}
       <div className="grow">
         <h3>{b.book_title}</h3>
         <small>
-          已学 {done} / {list.length} 词
+          已学 {done} / {total} 词
         </small>
-        <Progress value={done} total={list.length} />
+        <Progress value={done} total={total} />
       </div>
     </div>
   )

@@ -1,10 +1,20 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
+import levels from './wordbooks/catalog.json' with { type: 'json' }
 
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'built-in-wordbooks',
+      generateBundle() {
+        for (const { file } of levels) {
+          const fileName = 'wordbooks/' + file
+          this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName) })
+        }
+      },
+    },
     {
       name: 'exam-pdf-resources',
       generateBundle() {

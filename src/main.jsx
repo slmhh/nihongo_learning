@@ -1,8 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { House, Layers, RotateCcw, BookOpen, Settings, ChevronRight, ClipboardCheck } from 'lucide-react'
+import {
+  House,
+  Layers,
+  RotateCcw,
+  BookOpen,
+  Settings,
+  ChevronRight,
+  ClipboardCheck,
+} from 'lucide-react'
 import { Context, useApp, Modal, Art, Sound, Empty } from './ui'
 import { restore, store, checkpoint, committed } from './storage'
+import { bookshelf } from './library'
 import { stopAudio, play } from './audio'
 import {
   initial,
@@ -57,7 +66,8 @@ function App({ data, error }) {
   const [today, setToday] = useState(day())
   const { lists, cards } = useMemo(() => catalog(books), [books])
   const due = useMemo(() => dueKeys(p, today), [p, today])
-  const book = books.find((b) => b.book_id === p.book) || starter
+  const shelf = useMemo(() => bookshelf(books), [books])
+  const book = shelf.find((b) => b.book_id === p.book && b.entries) || starter
   const upcoming = lessons.find((l) => !p.lessons.includes(l.number))
   const [audioIssue, setAudioIssue] = useState(false)
   const pendingImport = useRef(false)
@@ -87,7 +97,7 @@ function App({ data, error }) {
       .catch((err) => warn(err.message.includes('其他页面') ? err.message : saveError))
     return draft
   }
-  async function saveBook(b) {
+  async function saveBook(b, builtin = false) {
     if (pendingImport.current) return
     pendingImport.current = true
     try {
@@ -98,7 +108,7 @@ function App({ data, error }) {
       setP(draft)
       setBooks((prev) => [...prev.filter((x) => x.book_id !== b.book_id), b])
       go('vocab')
-      notify('已导入「' + b.book_title + '」')
+      if (!builtin) notify('已导入「' + b.book_title + '」')
     } finally {
       pendingImport.current = false
     }
@@ -210,6 +220,7 @@ function App({ data, error }) {
       value={{
         p,
         books,
+        shelf,
         book,
         today,
         change,
@@ -217,6 +228,7 @@ function App({ data, error }) {
         go,
         begin,
         learn,
+        saveBook,
         course,
         review,
         due,
@@ -410,4 +422,6 @@ function Stats() {
 const root = createRoot(document.getElementById('root'))
 restore()
   .then((data) => root.render(<App data={data} />))
-  .catch(() => root.render(<App error={saveError} data={{ books: [starter], progress: initial() }} />))
+  .catch(() =>
+    root.render(<App error={saveError} data={{ books: [starter], progress: initial() }} />),
+  )

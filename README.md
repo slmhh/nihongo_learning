@@ -1,10 +1,24 @@
 # 日语小步
 
-[打开网页版](https://slmhh.github.io/nihongo_learning/) · [N5 词书 JSON](https://slmhh.github.io/nihongo_learning/wordbooks/jlpt-n5-v1.json)
+[打开网页版](https://slmhh.github.io/nihongo_learning/) · [我的词书](https://slmhh.github.io/nihongo_learning/#books)
 
-手机和电脑可直接打开网页版。将 N5 词书保存到设备后，在「我的词书」中选择「导入词书」，核对 43 课、860 个词条后确认导入。原来在本机预览地址保存的学习记录不会自动迁到线上。
+在手机或电脑上打开「我的词书」，点击任一级别即可开始背词，无需导入。每本书首次打开时从本站加载，保存在当前浏览器中。此前已导入完整 N5 的用户会沿用原词书、笔记和进度。本机预览和线上地址的记录各自独立。
 
 面向日语初学者的中文网页应用，采用 React、Vite 和 IndexedDB。安装依赖和构建时建议用 Node.js 22.13 或更高版本。运行网页不需要 Python、数据库服务或 API 密钥。
+
+## 内置 JLPT 词书
+
+五级共 11,113 条学习卡，按每课 20 条编排，最后一课按实际数量收录。同一单词可能有不同义项，也可能出现在多个级别。每条含假名、中文释义、词性、双语例句或搭配、课次和标签。以下链接可用于单独下载 JSON。
+
+| 词书 | 词条 | 课数 |
+| --- | ---: | ---: |
+| [N5 基础词汇](https://slmhh.github.io/nihongo_learning/wordbooks/jlpt-n5-v1.json) | 860 | 43 |
+| [N4 初级词汇](https://slmhh.github.io/nihongo_learning/wordbooks/jlpt-n4-v1.json) | 758 | 38 |
+| [N3 中级词汇](https://slmhh.github.io/nihongo_learning/wordbooks/jlpt-n3-v1.json) | 1,953 | 98 |
+| [N2 中高级词汇](https://slmhh.github.io/nihongo_learning/wordbooks/jlpt-n2-v1.json) | 3,756 | 188 |
+| [N1 高级词汇](https://slmhh.github.io/nihongo_learning/wordbooks/jlpt-n1-v1.json) | 3,786 | 190 |
+
+N4 至 N1 改编自 [egg rolls 的 JLPT 分级词表](https://github.com/5mdld/anki-jlpt-decks)，按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可使用，仅限非商业用途。项目代码的 MIT 许可不覆盖这四本词书。分级和频率标签供学习参考。详见[来源、改动和生成步骤](resources/wordbooks/README.md)。
 
 ## N5 在线做题
 
@@ -16,7 +30,7 @@
 
 ## 发布更新
 
-推送到 `main` 后，[GitHub Actions](https://github.com/slmhh/nihongo_learning/actions/workflows/pages.yml) 会按锁文件安装依赖、运行单元测试、构建网页，再将构建结果及 [N5 词书](wordbooks/jlpt-n5-v1.json) 发布到 GitHub Pages。测试或构建失败时保留上一版站点。也可以在该工作流中选择 `main` 手动重新部署。
+推送到 `main` 后，[GitHub Actions](https://github.com/slmhh/nihongo_learning/actions/workflows/pages.yml) 会按锁文件安装依赖、运行单元测试、构建网页，再将网站和五级词书发布到 GitHub Pages。测试或构建失败时保留上一版站点。也可以在该工作流中选择 `main` 手动重新部署。
 
 ## 本机使用
 

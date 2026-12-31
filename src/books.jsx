@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   ChevronRight,
@@ -9,8 +9,10 @@ import {
   AlertCircle,
   Repeat2,
 } from 'lucide-react'
-import { Modal, Empty, PageTitle, Lookup, useApp, BookSummary, Pager } from './ui'
+import { Modal, Empty, PageTitle, Lookup, useApp, BookSummary, Pager, LevelCredit } from './ui'
 import { readBook } from './wordbook'
+import { loadLevel } from './library'
+import { firstBook } from './learning'
 import csvUrl from '../wordbooks/template-v1.csv?url'
 import jsonUrl from '../wordbooks/starter-v1.json?url'
 import specUrl from '../词书导入格式规范.md?url'
@@ -91,7 +93,8 @@ export function ImportDialog({ save }) {
             </div>
           )}
           <p className="muted">
-            确认后，这本词书共有 {preview.book.entries.length} 个单词。已有进度和未提交的词条会保留。
+            确认后，这本词书共有 {preview.book.entries.length}{' '}
+            个单词。已有进度和未提交的词条会保留。
           </p>
         </>
       ) : (
@@ -160,8 +163,29 @@ export function ImportDialog({ save }) {
 }
 
 export function Books() {
-  const { p, books, change, go } = useApp()
-  function choose(book) {
+  const { p, shelf, change, go, saveBook } = useApp()
+  const [loading, setLoading] = useState('')
+  const [error, setError] = useState('')
+  const request = useRef(null)
+  useEffect(() => () => request.current?.abort(), [])
+  async function choose(book) {
+    request.current?.abort()
+    setError('')
+    if (!book.entries) {
+      const controller = new AbortController()
+      request.current = controller
+      setLoading(book.book_id)
+      try {
+        const loaded = await loadLevel(book, controller.signal)
+        if (!controller.signal.aborted) await saveBook(loaded, true)
+      } catch (err) {
+        if (!controller.signal.aborted)
+          setError(err instanceof TypeError ? '暂时无法加载词书，请联网后重新点击。' : err.message)
+      } finally {
+        if (!controller.signal.aborted) setLoading('')
+      }
+      return
+    }
     change((d) => {
       d.book = book.book_id
     })
@@ -172,21 +196,50 @@ export function Books() {
       <PageTitle title="我的词书">
         <ImportButton />
       </PageTitle>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="bookGrid">
-        {books.map((b) => (
-          <button key={b.book_id} className="panel bookTile" onClick={() => choose(b)}>
+        {shelf.map((b) => (
+          <button
+            key={b.book_id}
+            className="panel bookTile"
+            onClick={() => choose(b)}
+            aria-current={b.book_id === p.book ? 'true' : undefined}
+            aria-busy={loading === b.book_id}
+            disabled={loading === b.book_id}
+          >
             <div className="row">
               <span className={b.book_id === p.book ? 'chip coral' : 'chip'}>
-                {b.book_id === p.book ? '当前词书' : b.book_id}
+                {b.book_id === p.book
+                  ? '当前词书'
+                  : b.level || b.book_id === firstBook
+                    ? '内置词书'
+                    : '已导入'}
               </span>
-              <ChevronRight size={19} />
+              <span className="line">
+                {loading === b.book_id ? (
+                  <small role="status">正在打开…</small>
+                ) : (
+                  b.lessons && <small>{b.lessons} 课</small>
+                )}
+                <ChevronRight size={18} />
+              </span>
             </div>
             <BookSummary book={b} />
           </button>
         ))}
         <ImportTile />
       </div>
-      <p className="footerNote">导入同一本词书会按编号更新内容，保留复习进度。</p>
+      <p className="footerNote">
+        点击词书即可学习，进度保存在当前浏览器。
+        <br />
+        N4 至 N1 词书
+        <LevelCredit />
+        ，分级供备考参考。
+      </p>
     </>
   )
 }
@@ -222,7 +275,9 @@ function WordList() {
     (c) =>
       (filter === 'all' || (filter === 'learned') === !!p.records[c.key]) &&
       (!text ||
-        [c.meaning, c.word, c.reading, ...(c.tags || [])].some((s) => s.toLowerCase().includes(text))),
+        [c.meaning, c.word, c.reading, ...(c.tags || [])].some((s) =>
+          s.toLowerCase().includes(text),
+        )),
   )
   const options = [...new Set(list.map((c) => c.lesson ?? 0))]
   const pages = Math.ceil(results.length / pageSize)
@@ -325,7 +380,9 @@ function WordList() {
               </>
             )}
           </p>
-          {pages > 1 && <Pager label="单词列表分页" page={current} pages={pages} onChange={turnPage} />}
+          {pages > 1 && (
+            <Pager label="单词列表分页" page={current} pages={pages} onChange={turnPage} />
+          )}
         </div>
         {visible.map((c) => (
           <button key={c.key} className="wordRow" onClick={() => select(c)}>

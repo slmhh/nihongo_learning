@@ -1,0 +1,42 @@
+[
+  {
+    "book_id": "jlpt-n5",
+    "book_title": "JLPT N5 基础词汇",
+    "level": "N5",
+    "file": "jlpt-n5-v1.json",
+    "count": 860,
+    "lessons": 43
+  },
+  {
+    "book_id": "jlpt-n4",
+    "book_title": "JLPT N4 初级词汇",
+    "level": "N4",
+    "file": "jlpt-n4-v1.json",
+    "count": 758,
+    "lessons": 38
+  },
+  {
+    "book_id": "jlpt-n3",
+    "book_title": "JLPT N3 中级词汇",
+    "level": "N3",
+    "file": "jlpt-n3-v1.json",
+    "count": 1953,
+    "lessons": 98
+  },
+  {
+    "book_id": "jlpt-n2",
+    "book_title": "JLPT N2 中高级词汇",
+    "level": "N2",
+    "file": "jlpt-n2-v1.json",
+    "count": 3756,
+    "lessons": 188
+  },
+  {
+    "book_id": "jlpt-n1",
+    "book_title": "JLPT N1 高级词汇",
+    "level": "N1",
+    "file": "jlpt-n1-v1.json",
+    "count": 3786,
+    "lessons": 190
+  }
+]

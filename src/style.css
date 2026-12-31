@@ -108,7 +108,8 @@ svg {
   stroke-width: 1.85;
 }
 [lang='ja'] {
-  font-family: 'Hiragino Sans', 'Yu Gothic', 'Meiryo', 'Noto Sans JP', 'Microsoft YaHei', sans-serif;
+  font-family:
+    'Hiragino Sans', 'Yu Gothic', 'Meiryo', 'Noto Sans JP', 'Microsoft YaHei', sans-serif;
 }
 button,
 h1,
@@ -696,11 +697,58 @@ nav button i {
 }
 .bookTile {
   text-align: left;
-  padding: 22px;
-  min-height: 195px;
+  padding: 20px;
+  min-height: 174px;
 }
 .bookTile .bookInfo {
-  margin-top: 20px;
+  margin-top: 14px;
+  gap: 15px;
+}
+.bookTile[aria-current] {
+  border-color: #f2b4a2;
+}
+.levelCover {
+  --cover: #2c8c79;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  width: 67px;
+  height: 86px;
+  padding-top: 9px;
+  overflow: hidden;
+  border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(140deg, #ffffff29, transparent 70%), var(--cover);
+  box-shadow:
+    inset 5px 0 #19242f1a,
+    inset 6px 0 #ffffff29,
+    0 3px 6px #503e3014;
+  color: white;
+}
+.levelCover[data-level='N4'] {
+  --cover: #377ca8;
+}
+.levelCover[data-level='N3'] {
+  --cover: #80649f;
+}
+.levelCover[data-level='N2'] {
+  --cover: #ba702d;
+}
+.levelCover[data-level='N1'] {
+  --cover: #bd4e47;
+}
+.levelCover span {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  padding-left: 5px;
+}
+.levelCover b {
+  font-size: 26px;
+  line-height: 1.2;
+  padding-left: 3px;
+}
+.levelCover svg {
+  margin-top: auto;
 }
 .bookTile:hover,
 .kanaLink:hover {
@@ -1242,9 +1290,15 @@ textarea {
 .wordMeaning {
   font-size: 21px;
   margin: 12px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  align-items: center;
+  justify-content: center;
 }
 .wordMeaning .chip {
-  margin-right: 9px;
+  flex: none;
+  max-width: 100%;
 }
 .example {
   margin-top: 18px;
@@ -1644,10 +1698,23 @@ textarea {
     width: 100%;
   }
   .bookTile {
-    min-height: 160px;
+    min-height: 130px;
+    padding: 13px 16px;
   }
   .bookTile .bookInfo {
-    margin-top: 12px;
+    margin-top: 6px;
+    gap: 11px;
+  }
+  .bookTile .levelCover {
+    height: 75px;
+    width: 59px;
+    padding-top: 5px;
+  }
+  .bookTile .levelCover b {
+    font-size: 23px;
+  }
+  .bookTile h3 {
+    font-size: 16px;
   }
   .kanaDetail {
     order: -1;
