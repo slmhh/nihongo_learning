@@ -42,8 +42,7 @@
   flex-direction: column;
 }
 .kgRecord,
-.kgMetrics span,
-.kgClock {
+.kgMetrics span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -131,8 +130,31 @@
   font-weight: 600;
   cursor: pointer;
 }
-.kgToggle + .kgToggle {
+.kgDurations {
   border-top: 1px solid var(--line);
+  padding: 12px 0;
+  font-weight: 600;
+  gap: 6px;
+}
+.kgDurations .line {
+  gap: 5px;
+  flex-shrink: 0;
+}
+.kgDurations .segmented {
+  width: 62%;
+}
+.kgDurations .segmented button {
+  padding-inline: 0;
+  flex: 1;
+  font-size: 14px;
+}
+@media (max-width: 360px) {
+  .kgDurations .line svg {
+    display: none;
+  }
+  .kgDurations .segmented button {
+    font-size: 13px;
+  }
 }
 .kgToggle input {
   appearance: none;
@@ -209,6 +231,9 @@ main.wrap:has(.kgRound) {
 .kgBoard {
   overflow: hidden;
   position: relative;
+  box-shadow:
+    0 16px 36px -22px #16485748,
+    0 3px 7px #16485707;
 }
 .kgSteps {
   display: flex;
@@ -234,45 +259,149 @@ main.wrap:has(.kgRound) {
 .kgMetrics {
   position: absolute;
   inset: 18px 24px auto;
+  z-index: 1;
+}
+.kgMetrics span {
+  padding: 6px 12px;
+  border-radius: 22px;
+  background: #fffc;
+  box-shadow:
+    0 2px 4px #19364b0d,
+    inset 0 -2px #19364b0b;
 }
 .kgMetrics .lit {
   color: #b33e23;
+  background: #fff4dd;
 }
 .kgMetrics .lit svg {
   fill: #ffb065;
 }
 .kgPrompt {
-  height: 316px;
+  height: 332px;
   container-type: inline-size;
+  --dial: 52px;
+  --dial-top: 12px;
 }
 .kgPrompt h1 {
   text-align: center;
   max-width: 94%;
   font-size: 76px;
   font-size: clamp(23px, min(15cqi, 83cqi / var(--chars)), 104px);
-  margin-bottom: 40px;
+  margin-bottom: 22px;
   color: #132e41;
   text-shadow:
     0 1px 6px #ffffeb,
     0 0 22px #fffce4;
 }
-.kgClock {
-  justify-content: center;
-  padding-top: 10px;
-  position: relative;
-  color: var(--green);
-  margin-bottom: -11px;
+.kgPrompt h1 span {
+  display: inline-block;
 }
-.kgClock i {
+.kgClock {
   position: absolute;
-  height: 5px;
-  left: 0;
-  top: 0;
-  background: currentColor;
-  transition: width 0.1s linear;
+  inset: 0;
+  color: #168b74;
+  pointer-events: none;
 }
 .kgClock.urgent {
-  color: #c93b20;
+  color: #d84529;
+  box-shadow: inset 0 -18px 25px -16px #ff714b82;
+}
+.kgDial,
+.kgStamp {
+  position: absolute;
+  top: var(--dial-top);
+  left: calc(50% - var(--dial) / 2);
+  width: var(--dial);
+  height: var(--dial);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fffdf7;
+  box-shadow: 0 3px 10px #16485720;
+  font-size: calc(var(--dial) * 0.36);
+}
+.kgDial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.kgDial circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3px;
+  stroke-linecap: round;
+}
+.kgDial circle:first-child {
+  opacity: 0.12;
+}
+.kgDial small {
+  margin-left: 1px;
+  font-size: 10px;
+  color: inherit;
+}
+.kgTrack {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 6px;
+  background: #16394fb0;
+}
+.kgTrack i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #4fc6aa, #9efad9);
+  border-right: 3px solid #fff;
+  box-shadow: 0 -2px 9px #62ebc781;
+}
+.urgent .kgTrack i {
+  background: linear-gradient(90deg, #ff5936, #ffb651);
+}
+.kgStamp {
+  background: #16876e;
+  color: white;
+  border: 3px solid #fff;
+}
+.kgStamp svg {
+  width: 65%;
+  height: 65%;
+  stroke-width: 3;
+}
+.kgWin h1 {
+  color: #066251;
+}
+.kgExpired h1 {
+  color: #893a31;
+}
+.kgExpired .kgStamp {
+  background: var(--red);
+}
+.kgExpired::before {
+  filter: grayscale(0.65);
+}
+.kgPoints {
+  position: absolute;
+  bottom: 12%;
+  background: #116650;
+  color: white;
+  border: 2px solid white;
+  border-radius: 20px;
+  box-shadow: 0 3px 8px #16485742;
+  font:
+    800 clamp(16px, 4cqi, 22px)/1.4 system-ui,
+    sans-serif;
+  padding: 1px 14px;
+}
+.kgControls {
+  position: relative;
+}
+.kgWaiting {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 .kgForm,
 .kgFeedback,
@@ -313,14 +442,40 @@ main.wrap:has(.kgRound) {
     sans-serif;
   letter-spacing: 0;
 }
-.kgButtons {
-  margin-top: 16px;
+.kgTip {
+  min-height: 38px;
+  color: #626b76;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
 }
-.kgButtons button {
-  min-height: 50px;
+.kgTip span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #be3c26;
+  font-weight: 600;
+}
+.kgEntry:has([aria-invalid='true']) {
+  background: #fff1eb;
+  border-color: #dc4e3a;
+  color: #be3c26;
+}
+.primary.kgSubmit {
+  min-height: 48px;
+  margin-top: 0;
+  box-shadow:
+    0 4px #c3422e,
+    0 6px 12px #ed59422b;
+  font-size: 16px;
+}
+.primary.kgSubmit:active:not(:disabled) {
+  box-shadow: 0 1px #c3422e;
+  transform: translateY(3px);
 }
 .kgFeedback {
   text-align: center;
+  padding-block: 18px;
 }
 .kgRound .good {
   color: var(--green);
@@ -358,13 +513,34 @@ main.wrap:has(.kgRound) {
   margin: 5px 0 0;
   font-size: 16px;
 }
-.kgFeedback .full {
-  margin-top: 18px;
+.kgNext {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  min-height: 40px;
+  border-radius: 11px;
+  color: #264e56;
+  background: #edf5f4;
+}
+.kgNext i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #419780;
+  transform-origin: left;
+}
+.kgNext:hover {
+  background: #e4f1ed;
 }
 .kgResults > .link {
   margin-bottom: 10px;
 }
 .kgFinish {
+  container-type: inline-size;
   flex-direction: column;
   height: 265px;
   gap: 6px;
@@ -399,19 +575,250 @@ main.wrap:has(.kgRound) {
   font-size: 18px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .kgPrompt h1,
-  .kgVerdict,
-  .kgMetrics .lit {
-    animation: kgAppear 0.24s ease-out;
+  .kgDemo kbd {
+    animation: kgType 4s calc(var(--i) * 0.32s) infinite;
+  }
+  .kgDemo strong {
+    animation: kgNod 4s 1.35s infinite;
+  }
+  .kgToggle input::before {
+    transition: left 0.18s ease-out;
+  }
+  .kgSteps i {
+    transition: background 0.25s;
+  }
+  .kgSteps .now {
+    animation: kgPulse 1s infinite alternate;
+  }
+  .kgDial circle:last-child {
+    transition: stroke-dashoffset 0.08s linear;
+  }
+  .kgTrack i {
+    transition: transform 0.08s linear;
+  }
+  .kgClock.urgent b {
+    animation: kgBeat 0.44s ease-out;
+  }
+  .kgClock.urgent .kgDial {
+    animation: kgRipple 1s infinite;
+  }
+  .kgPrompt h1 span {
+    animation: kgDrop 0.44s cubic-bezier(0.21, 0.93, 0.34, 1.27) calc(var(--i) * 54ms) backwards;
+  }
+  .kgPrompt::before {
+    transition: filter 0.6s;
+  }
+  .kgMetrics span,
+  .kgFeedback,
+  .kgRecapRow,
+  .kgTip span {
+    animation: kgAppear 0.28s ease-out backwards;
+  }
+  .kgMetrics .lit svg {
+    animation: kgFlame 0.8s ease-in-out infinite alternate;
+    transform-origin: 50% 85%;
+  }
+  .kgEntry:has([aria-invalid='true']) {
+    animation: kgShake 0.34s ease-out;
+  }
+  .kgStamp,
+  .kgFinish > svg {
+    animation: kgStamp 0.42s cubic-bezier(0.14, 0.92, 0.35, 1.18) backwards;
+  }
+  .kgStamp::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid currentColor;
+    border-radius: 50%;
+    animation: kgRipple 0.7s ease-out forwards;
+  }
+  .kgWin h1 {
+    animation: kgJump 0.48s ease-out;
+  }
+  .kgExpired h1 {
+    animation: kgShake 0.4s ease-out;
+  }
+  .kgPoints,
+  .kgFinish b {
+    animation: kgPop 0.6s cubic-bezier(0.24, 1, 0.26, 1.35) backwards;
+  }
+  .kgFinish b {
+    animation-delay: 0.18s;
+  }
+  .kgNext i {
+    animation: kgDrain linear forwards;
+  }
+  .kgBurst {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    pointer-events: none;
+  }
+  .kgBurst i {
+    position: absolute;
+    width: clamp(5px, 1.3cqi, 9px);
+    aspect-ratio: 0.55;
+    border-radius: 2px;
+    background: #f85d46;
+    animation: kgScatter 1.15s ease-out var(--delay) both;
+  }
+  .kgBurst i:nth-child(3n) {
+    background: #24b79d;
+  }
+  .kgBurst i:nth-child(3n + 1) {
+    background: #ffb22e;
+  }
+  .kgBurst i:nth-child(even) {
+    aspect-ratio: 1;
+    width: clamp(10px, 2.6cqi, 17px);
+    clip-path: polygon(50% 0, 64% 35%, 100% 50%, 64% 65%, 50% 100%, 36% 65%, 0 50%, 36% 35%);
+  }
+  @keyframes kgType {
+    0%,
+    9%,
+    100% {
+      transform: none;
+    }
+    4% {
+      transform: translateY(4px);
+      background: #ffda9c;
+      box-shadow: 0 0 #b3bfb2;
+    }
+  }
+  @keyframes kgNod {
+    0%,
+    14%,
+    100% {
+      transform: none;
+    }
+    6% {
+      transform: translateY(-6px) rotate(-4deg);
+      color: #147962;
+    }
+  }
+  @keyframes kgPulse {
+    to {
+      background: #ffdf9e;
+    }
+  }
+  @keyframes kgBeat {
+    from {
+      transform: scale(1.35);
+    }
+  }
+  @keyframes kgRipple {
+    from {
+      box-shadow: 0 0 0 0 currentColor;
+    }
+    to {
+      box-shadow: 0 0 0 13px transparent;
+    }
+  }
+  @keyframes kgDrop {
+    from {
+      opacity: 0;
+      transform: translateY(-38px) rotate(-10deg) scale(0.65);
+    }
+    68% {
+      opacity: 1;
+      transform: translateY(4px) rotate(2deg) scale(1.04);
+    }
+    to {
+      transform: none;
+    }
   }
   @keyframes kgAppear {
     from {
-      opacity: 0.25;
-      transform: translateY(6px) scale(0.95);
+      opacity: 0;
+      transform: translateY(9px);
     }
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @keyframes kgFlame {
+    from {
+      transform: rotate(-7deg) scale(0.98);
+    }
+    to {
+      transform: rotate(6deg) scale(1.16);
+      fill: #f87936;
+    }
+  }
+  @keyframes kgShake {
+    0%,
+    100% {
+      transform: none;
+    }
+    18%,
+    55% {
+      transform: translateX(-6px);
+    }
+    38%,
+    74% {
+      transform: translateX(6px);
+    }
+    90% {
+      transform: translateX(-2px);
+    }
+  }
+  @keyframes kgStamp {
+    from {
+      opacity: 0;
+      transform: scale(2) rotate(-30deg);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(0.86) rotate(5deg);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes kgJump {
+    32% {
+      transform: translateY(-10px) scale(1.08);
+    }
+    65% {
+      transform: translateY(2px) scale(0.97);
+    }
+  }
+  @keyframes kgPop {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.45);
+    }
+    65% {
+      opacity: 1;
+      transform: translateY(-5px) scale(1.13);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes kgDrain {
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes kgScatter {
+    from {
+      opacity: 0;
+      transform: rotate(var(--angle)) translateY(6cqi) scale(0.2);
+    }
+    14% {
+      opacity: 1;
+    }
+    68% {
+      opacity: 1;
+      transform: rotate(var(--angle)) translateY(var(--reach)) rotate(260deg);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(8cqi) rotate(var(--angle)) translateY(calc(var(--reach) + 2cqi))
+        rotate(370deg);
     }
   }
 }
@@ -461,13 +868,19 @@ main.wrap:has(.kgRound) {
     padding: 10px 0;
   }
   .kgPrompt {
-    height: clamp(210px, 49vw, 295px);
+    height: clamp(226px, 49vw, 295px);
+    --dial: 44px;
+    --dial-top: 9px;
   }
   .kgPrompt::before {
     background-size: 107% auto;
   }
   .kgMetrics {
-    inset: 14px 16px auto;
+    inset: 15px 12px auto;
+  }
+  .kgMetrics span {
+    padding: 5px 9px;
+    font-size: 13px;
   }
   .kgPrompt h1 {
     margin-bottom: 10px;
@@ -519,7 +932,6 @@ main.wrap:has(.kgRound) {
     padding: 12px 14px;
   }
   .kgResume .soft,
-  .kgButtons button,
   .kgRecap .two button {
     padding-inline: 12px;
     gap: 5px;
@@ -557,10 +969,21 @@ main.wrap:has(.kgCompact) {
   margin-top: 4px;
 }
 .kgCompact .kgPrompt {
-  height: clamp(112px, 36dvh, 138px);
+  height: clamp(125px, 38dvh, 148px);
+  --dial: 32px;
+  --dial-top: 5px;
+}
+.kgCompact .kgDial small {
+  font-size: 8px;
+}
+.kgCompact .kgPoints {
+  bottom: 3%;
+  font-size: 13px;
+  padding: 0 8px;
 }
 .kgCompact .kgPrompt::before {
-  background-size: 100% 100%;
+  background-size: 100% auto;
+  background-position: center 72%;
 }
 .kgCompact .kgPrompt h1 {
   font-size: clamp(19px, min(16cqi, 84cqi / var(--chars)), 52px);
@@ -573,8 +996,21 @@ main.wrap:has(.kgCompact) {
 .kgCompact .kgEntry input {
   height: 44px;
 }
-.kgCompact .kgButtons {
-  margin-top: 10px;
+.kgCompact .kgTip {
+  min-height: 28px;
+}
+.kgCompact .kgSubmit {
+  min-height: 40px;
+}
+.kgCompact .kgNext {
+  margin-top: 4px;
+  min-height: 32px;
+}
+.kgCompact .kgSolution {
+  margin-top: 1px;
+}
+.kgCompact .kgFeedback p {
+  margin: 0;
 }
 .kgCompact .kgRoundTop {
   margin-bottom: 5px;
@@ -584,4 +1020,5 @@ main.wrap:has(.kgCompact) {
 }
 .kgCompact .kgMetrics span {
   font-size: 12px;
+  padding: 3px 7px;
 }

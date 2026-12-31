@@ -10,6 +10,7 @@ const correct = (word) => romanize(starter.entries.find((e) => e.word === word).
 test('play by keyboard, resume a partial answer, then redo just the missed word', async ({
   page: p,
 }) => {
+  await p.clock.install()
   await p.goto('/#vocab')
   await button(p, '汉字挑战').click()
   await start(p)
@@ -46,12 +47,17 @@ test('play by keyboard, resume a partial answer, then redo just the missed word'
     await expect(p.locator('.kgBoard').getByText(card.meaning, { exact: true })).toHaveCount(
       word === card.meaning ? 1 : 0,
     )
-    await input.fill(n === 2 ? 'miss' : correct(word))
-    await input.press('Enter')
-    await expect(p.locator('.kgVerdict')).toContainText(n === 2 ? '读音不对' : '答对了')
+    if (n === 2) {
+      await p.clock.fastForward(16000)
+    } else {
+      await input.fill(correct(word))
+      await input.press('Enter')
+    }
+    await expect(p.locator('.kgVerdict')).toContainText(n === 2 ? '时间到' : '答对了')
     await expect(p.locator('.kgSolution code')).toHaveText(correct(word))
     await expect(p.locator('.kgFeedback')).toContainText(card.meaning)
-    await p.keyboard.press('Enter')
+    if (n === 2 || n === 9) await p.clock.fastForward(4000)
+    else await p.keyboard.press('Enter')
   }
   await expect(p.locator('.kgFinish')).toContainText('答对 9 / 10')
   await expect(p.locator('.kgFinish')).toContainText('1120 分')
@@ -67,27 +73,66 @@ test('play by keyboard, resume a partial answer, then redo just the missed word'
   await expect(button(p, '已学 0')).toBeVisible()
 })
 
-test('timed mode shows the answer on expiry and records skipped words from a compact screen', async ({
+test('retry in place without restarting the clock, then automatically advance on success and timeout', async ({
   page: p,
 }) => {
   await p.clock.install()
   await p.goto('/#review')
   await button(p, '汉字挑战').click()
-  await p.getByRole('checkbox', { name: /限时挑战/ }).check()
+  await expect(button(p, '15 秒')).toHaveAttribute('aria-pressed', 'true')
+  await button(p, '10 秒').click()
   await start(p)
-  await expect(p.getByRole('timer')).toBeVisible()
+  const timer = p.getByRole('timer'),
+    prompt = p.locator('.kgPrompt h1'),
+    input = answer(p)
+  await expect(timer).toHaveText('10秒')
+  const first = await prompt.textContent()
+  const field = await input.elementHandle()
+  await expect(button(p, '不会')).toHaveCount(0)
   await p.setViewportSize({ width: 360, height: 350 })
   await expect(p.locator('.kgCompact h1')).toBeInViewport({ ratio: 1 })
   await expect(button(p, '提交答案')).toBeInViewport({ ratio: 1 })
-  await p.clock.fastForward(16000)
+  await p.clock.fastForward(5300)
+  await expect(timer).toHaveClass(/urgent/)
+  for (const guess of ['miss', 'wrong']) {
+    await input.fill(guess)
+    await input.press('Enter')
+    await expect(p.getByRole('alert')).toContainText('再试一次')
+    await expect(input).toBeFocused()
+    await expect(input).toHaveValue('')
+    await expect(prompt).toHaveText(first)
+    await expect(p.locator('.kgFeedback')).toHaveCount(0)
+    await expect(timer).toHaveText(/[1-5]秒/)
+    await expect(p.locator('.kgMetrics')).toContainText('0 分')
+  }
+  await input.fill(correct(first))
+  await button(p, '提交答案').click()
+  await expect(p.locator('.kgVerdict')).toContainText('答对了')
+  await expect(p.locator('.kgPoints')).toHaveText('+100')
+  await expect(p.locator('.kgBurst i')).toHaveCount(22)
+  await p.clock.fastForward(2200)
+  await expect(prompt).not.toHaveText(first)
+  await expect(input).toBeFocused()
+  expect(await field.evaluate((el) => el === document.activeElement)).toBe(true)
+  await expect(timer).toHaveText('10秒')
+  await expect(p.locator('.kgMetrics')).toContainText('连击 1')
+  const second = await prompt.textContent()
+  await p.clock.fastForward(6200)
+  await input.fill('wrong')
+  await input.press('Enter')
+  await expect(p.getByRole('alert')).toContainText('再试一次')
+  await p.clock.fastForward(4100)
   await expect(p.locator('.kgVerdict')).toContainText('时间到')
-  await button(p, '下一题').click()
-  await button(p, '不会').click()
-  await expect(p.locator('.kgVerdict')).toContainText('已跳过')
+  await expect(p.locator('.kgSolution code')).toHaveText(correct(second))
+  await expect(p.locator('.kgMetrics')).toContainText('连击 0')
+  await p.clock.fastForward(3800)
+  await expect(p.locator('.kgRoundTop')).toContainText('3 / 10')
+  await expect(timer).toHaveText('10秒')
   await p.goBack()
   await button(p, '汉字挑战').click()
   await expect(button(p, '继续挑战')).toBeVisible()
-  await expect(button(p, '错词 2')).toBeVisible()
+  await expect(button(p, '错词 1')).toBeVisible()
+  await expect(button(p, '10 秒')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('direct entry, empty learned pool and lazy JLPT book selection', async ({ page: p }) => {
@@ -101,4 +146,36 @@ test('direct entry, empty learned pool and lazy JLPT book selection', async ({ p
   await start(p)
   await expect(p.locator('.kgRoundTop')).toContainText('JLPT N5')
   await expect(answer(p)).toBeVisible()
+})
+
+test('pausing freezes the countdown and the answer reveal, including with reduced motion', async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.clock.install()
+  await p.goto('/#kanji')
+  await button(p, '30 秒').click()
+  await start(p)
+  const timer = p.getByRole('timer')
+  await expect(timer).toHaveText('30秒')
+  await expect(p.locator('.kgPrompt h1 span').first()).toHaveCSS('animation-name', 'none')
+  const word = await p.locator('.kgPrompt h1').textContent()
+  await p.clock.fastForward(8000)
+  await answer(p).fill('abc')
+  await button(p, '暂停').click()
+  await p.clock.fastForward(40000)
+  await button(p, '继续挑战').click()
+  await expect(timer).toHaveText(/2[01-2]秒/)
+  await expect(answer(p)).toHaveValue('abc')
+  await answer(p).fill(correct(word))
+  await answer(p).press('Enter')
+  await expect(p.locator('.kgVerdict')).toContainText('答对了')
+  await expect(p.locator('.kgBurst i').first()).toHaveCSS('animation-name', 'none')
+  await button(p, '暂停').click()
+  await p.clock.fastForward(5000)
+  await button(p, '继续挑战').click()
+  await expect(p.locator('.kgVerdict')).toContainText('答对了')
+  await p.clock.fastForward(2000)
+  await expect(timer).toHaveText('30秒')
+  await expect(p.locator('.kgRoundTop')).toContainText('2 / 10')
 })

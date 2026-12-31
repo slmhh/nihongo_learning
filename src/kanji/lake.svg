@@ -1,4 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" fill="none">
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      .wind {animation: drift 16s ease-in-out infinite alternate}
+      .far {animation: drift 22s -10s ease-in-out infinite alternate-reverse}
+      .flock {animation: soar 13s ease-in-out infinite alternate}
+      .wing {animation: flap 1.25s ease-in-out infinite alternate}
+      .light {animation: glimmer 2.8s ease-in-out infinite alternate}
+      .tide {animation: glimmer 3.6s -2s ease-in-out infinite alternate-reverse}
+      .boat {animation: sail 18s -6s ease-in-out infinite alternate}
+      .hull {animation: bob 2.8s ease-in-out infinite alternate}
+      @keyframes drift {from {transform:translateX(-32px)} to {transform:translateX(40px)}}
+      @keyframes soar {from {transform:translate(0,-4px)} to {transform:translate(65px,22px)}}
+      @keyframes flap {to {transform:scaleY(-.55)}}
+      @keyframes glimmer {to {transform:translate(14px,1px);opacity:.3}}
+      @keyframes sail {from {transform:translateX(-91px)} to {transform:translateX(95px)}}
+      @keyframes bob {from {transform:translateY(-2px) rotate(-3deg)} to {transform:translateY(2px) rotate(4deg)}}
+    }
+  </style>
   <defs>
     <linearGradient id="water" x2="0" y2="1">
       <stop stop-color="#89c3bf"/>
@@ -21,11 +39,15 @@
   </defs>
   <circle cx="602" cy="162" r="70" fill="#f9ce94" opacity=".33"/>
   <circle cx="602" cy="162" r="55" fill="url(#sun)"/>
-  <use href="#cloud" transform="translate(568 138) scale(.81)" opacity=".84"/>
-  <use href="#cloud" transform="translate(53 89) scale(1.15)"/>
-  <use href="#cloud" transform="translate(209 171) scale(.52)"/>
-  <g stroke="#305566" stroke-width="2.2" stroke-linecap="round">
-    <path d="M218 57q9 0 14 6 5-9 15-10M252 77q6-1 10 3 5-7 12-7M503 111q8-1 12 4 3-6 10-7"/>
+  <g class="wind">
+    <use href="#cloud" transform="translate(568 138) scale(.81)" opacity=".84"/>
+    <use href="#cloud" transform="translate(53 89) scale(1.15)"/>
+  </g>
+  <g class="far"><use href="#cloud" transform="translate(209 171) scale(.52)"/></g>
+  <g class="flock" stroke="#305566" stroke-width="2.2" stroke-linecap="round">
+    <g transform="translate(232 63)"><path class="wing" d="M-14 -6q9 0 14 6 5-9 15-10"/></g>
+    <g transform="translate(262 80)"><path class="wing" style="animation-delay:-.75s" d="M-10 -3q6-1 10 3 5-7 12-7"/></g>
+    <g transform="translate(515 115)"><path class="wing" style="animation-delay:-.42s" d="M-12 -4q8-1 12 4 3-6 10-7"/></g>
   </g>
   <path d="M0 144L98 192 163 162 191 154 278 211 307 209 356 235Q410 227 457 242L526 207 554 213 633 172 713 201 800 153V280H0" fill="#b8d5c7"/>
   <path d="M0 120L45 141 85 159 122 175 150 168 181 189 225 214 279 220 365 254H0Z" fill="#7fb3ac"/>
@@ -33,8 +55,8 @@
   <path d="M597 212L653 190 696 161 738 124 701 173 710 169 666 196 674 188Z" fill="#a6c9b0"/>
   <path d="M0 202Q87 172 140 203L182 211 206 224 260 236 313 254H0M502 255L601 229 660 214 701 192 716 193 800 150V267Z" fill="#518f89"/>
   <path fill="url(#water)" d="M0 251h800v89H0z"/>
-  <path d="M570 252h65m-101 5h75m-15 4h65m-123 8h75m-30 4h64m-108 9h52m26-1h55m-106 10h68m-24 6h54m-150 7h63" stroke="#f9e6a7" stroke-linecap="round" stroke-width="2.7" opacity=".9"/>
-  <path d="M136 260h138m-51 6h87m-148 9h101m39 18h39m108-31h45m-14 8h29m-263 18h-60m147 26h85m33-16h35m-12 24h77" stroke="#d2e9d7" stroke-width="2.2" stroke-linecap="round" opacity=".66"/>
+  <path class="light" d="M570 252h65m-101 5h75m-15 4h65m-123 8h75m-30 4h64m-108 9h52m26-1h55m-106 10h68m-24 6h54m-150 7h63" stroke="#f9e6a7" stroke-linecap="round" stroke-width="2.7" opacity=".9"/>
+  <path class="tide" d="M136 260h138m-51 6h87m-148 9h101m39 18h39m108-31h45m-14 8h29m-263 18h-60m147 26h85m33-16h35m-12 24h77" stroke="#d2e9d7" stroke-width="2.2" stroke-linecap="round" opacity=".66"/>
   <g fill="#2b6b6c">
     <path d="M0 193L70 213 123 212 197 241 247 251 265 256H0M800 198L733 212 698 225 644 239 616 253H800Z"/>
     <use href="#pine" x="117" y="227"/><use href="#pine" transform="translate(94 221) scale(.7)"/>
@@ -50,12 +72,14 @@
     <use href="#pine" transform="translate(685 283) scale(.96)"/><use href="#pine" transform="translate(657 305) scale(.8)"/>
   </g>
   <path fill="url(#waves)" d="M0 258L89 280 155 309 214 340H0M800 263L738 279 694 314 639 340H800Z"/>
-  <g transform="translate(402 277)">
+  <g transform="translate(402 277)"><g class="boat">
+    <g class="hull">
     <path d="M-37 2Q-6 10 40 0L27 11H-23Z" fill="#193d51"/>
     <path d="M-32 5L30 7 23 11H-23Z" fill="#cc5535"/>
     <path d="M1 1V-41L-24 0Q-10-3 1 1" fill="#fffdf1"/>
     <path d="M5-34V1L22-1Z" fill="#ffcb8c"/>
     <path d="M3-43V6" stroke="#204457" stroke-width="2.4"/>
-    <path d="M-27 15h56m-40 4h22" stroke="#d3eddb" stroke-width="2" stroke-linecap="round"/>
-  </g>
+    </g>
+    <path class="tide" d="M-27 15h56m-40 4h22" stroke="#d3eddb" stroke-width="2" stroke-linecap="round"/>
+  </g></g>
 </svg>

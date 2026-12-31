@@ -31,8 +31,12 @@ const alternatives = {
 }
 
 export const limit = 10
-export const seconds = 15
-export const defaults = { scope: 'all', mixed: false, timed: false }
+export const durations = [10, 15, 30]
+export const defaults = { scope: 'all', mixed: false, seconds: 15 }
+// Previously saved games had a timed flag instead of a duration.
+export function duration(settings) {
+  return durations.includes(settings.seconds) ? settings.seconds : defaults.seconds
+}
 export const emptyGame = () => ({ missed: [], best: 0, settings: defaults, round: null })
 
 export function questions(list, mixed) {
@@ -81,7 +85,7 @@ export function createRound(items, book, settings, now) {
     index: 0,
     answers: [],
     startedAt: now,
-    deadline: settings.timed ? now + seconds * 1000 : null,
+    deadline: now + duration(settings) * 1000,
   }
 }
 
@@ -100,15 +104,35 @@ export function scores(answers) {
   return { streak, best, correct, total }
 }
 
-export function submitAnswer(p, index, input, skip, today, now) {
+export function submitAnswer(p, index, input, today, now) {
   const game = p.kanji,
-    r = game.round
-  if (!r || r.paused || r.index !== index || r.answers[index] || !r.items[index]) return
+    r = game?.round
+  if (
+    !r ||
+    r.paused ||
+    r.index !== index ||
+    r.answers[index] ||
+    !r.items[index] ||
+    r.deadline == null
+  )
+    return
   const q = r.items[index]
-  const late = r.deadline !== null && now >= r.deadline
-  const hit = !skip && !late && readings(q).find((x) => matches(x.reading, input))
-  const status = late ? 'timeout' : skip ? 'skip' : hit ? 'right' : 'wrong'
-  r.answers.push({ status, input, reading: hit?.reading || q.choices[0].reading })
+  const late = now >= r.deadline
+  const hit = !late && readings(q).find((x) => matches(x.reading, input))
+  delete r.draft
+  if (!late && !hit) {
+    r.retries = (r.retries || 0) + 1
+    r.lastGuess = input
+    return
+  }
+  r.answers.push({
+    status: hit ? 'right' : 'timeout',
+    input: input || r.lastGuess || '',
+    reading: hit?.reading || q.choices[0].reading,
+    retries: r.retries || 0,
+  })
+  delete r.retries
+  delete r.lastGuess
   r.deadline = null
   game.missed = game.missed.filter((k) => !q.keys.includes(k))
   if (!hit) game.missed.push(q.keys[0])
@@ -116,19 +140,16 @@ export function submitAnswer(p, index, input, skip, today, now) {
   // This is an independent drill. Never move a scheduled review or mark a word learned.
   const log = (p.dayLog[today] ??= { seconds: 0, answers: 0, correct: 0 })
   log.answers++
-  log.seconds += Math.max(
-    0,
-    Math.min(r.settings.timed ? seconds : 120, Math.floor((now - r.startedAt) / 1000)),
-  )
+  log.seconds += Math.max(0, Math.min(duration(r.settings), Math.floor((now - r.startedAt) / 1000)))
   if (hit) log.correct++
 }
 
-export function advance(r, now) {
-  if (!r.answers[r.index]) return
+export function advance(r, index, now) {
+  if (!r || r.paused || r.index !== index || !r.answers[index]) return
   r.index++
   r.startedAt = now
   delete r.draft
-  if (r.settings.timed && r.index < r.items.length) r.deadline = now + seconds * 1000
+  if (r.index < r.items.length) r.deadline = now + duration(r.settings) * 1000
 }
 
 export function pause(r, now, draft = '') {
@@ -143,12 +164,15 @@ export function pause(r, now, draft = '') {
 }
 
 export function resume(r, now) {
-  if (!r.paused) return
-  if (r.remaining !== undefined) {
-    r.deadline = now + r.remaining
+  if (r.paused) {
+    r.startedAt += now - r.pausedAt
+    delete r.pausedAt
+    r.paused = false
+  }
+  if (r.deadline == null && !r.answers[r.index] && r.items[r.index]) {
+    // Bring paused and active untimed rounds from the previous version forward.
+    if (r.remaining == null) r.startedAt = now
+    r.deadline = now + (r.remaining ?? duration(r.settings) * 1000)
     delete r.remaining
   }
-  r.startedAt += now - r.pausedAt
-  delete r.pausedAt
-  r.paused = false
 }

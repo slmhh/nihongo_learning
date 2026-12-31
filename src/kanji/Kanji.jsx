@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   Check,
@@ -9,7 +9,6 @@ import {
   Pause,
   Play as Start,
   RotateCcw,
-  SkipForward,
   Timer,
   Trophy,
   X,
@@ -20,6 +19,8 @@ import { stopAudio } from '../audio'
 import {
   advance,
   createRound,
+  duration,
+  durations,
   emptyGame,
   limit,
   pause,
@@ -28,7 +29,6 @@ import {
   readings,
   resume,
   scores,
-  seconds,
   submitAnswer,
 } from './game'
 import { normalize, romanize } from './romaji'
@@ -41,7 +41,7 @@ function Help({ close }) {
   return (
     <Modal title="汉字挑战怎么玩" close={close}>
       <p>
-        看日语词形，用英文字母打出整个词的读音。按回车提交，再按回车进入下一题。答完才会显示读音和中文释义。
+        看到日语单词，用英文字母打出完整读音，按回车提交。答错可以一直重试，倒计时不会重置。答对或时间到才显示读音和释义，随后自动进入下一题。
       </p>
       <div className="kgExamples">
         <div>
@@ -63,7 +63,7 @@ function Help({ close }) {
       <p>大小写都可以。注意长音和促音。同一个词收录了多个读音时，答出其中一个就算对。</p>
       <p>
         答对得 100 分，每连对一题再加 10
-        分。答错、跳过或超时会中断连击，单词进入本游戏的错词列表，答对后移除。游戏不改变已学状态和复习日期。
+        分。限时内答对就能保住连击。超时会中断连击，单词进入游戏错词列表，答对后移除。游戏不改变已学状态和复习日期。
       </p>
       <button className="primary full" onClick={close}>
         知道了
@@ -135,14 +135,16 @@ function Lobby({ game, back, start }) {
             <strong lang="ja">山</strong>
             <div aria-hidden="true">
               {[...'yama'].map((key, i) => (
-                <kbd key={i}>{key}</kbd>
+                <kbd key={i} style={{ '--i': i }}>
+                  {key}
+                </kbd>
               ))}
             </div>
           </div>
         </div>
         <div className="kgOptions">
           <h2>看汉字，打罗马音</h2>
-          <p className="muted small">每轮最多 {limit} 题，连续答对可以加分。</p>
+          <p className="muted small">每轮最多 {limit} 题，限时内可反复尝试。</p>
           <label className="kgBook">
             出题词书
             <select
@@ -186,21 +188,24 @@ function Lobby({ game, back, start }) {
               onChange={(e) => update({ mixed: e.target.checked })}
             />
           </label>
-          <label className="row kgToggle">
-            <span>
-              限时挑战
-              <small>
-                {options.timed
-                  ? '每题 ' + seconds + ' 秒，超时显示答案'
-                  : '不限时，按自己的节奏练习'}
-              </small>
+          <div className="row kgDurations">
+            <span className="line">
+              <Timer size={17} />
+              每题限时
             </span>
-            <input
-              type="checkbox"
-              checked={options.timed}
-              onChange={(e) => update({ timed: e.target.checked })}
-            />
-          </label>
+            <div className="segmented" role="group" aria-label="每题限时">
+              {durations.map((seconds) => (
+                <button
+                  key={seconds}
+                  className={duration(options) === seconds ? 'active' : ''}
+                  aria-pressed={duration(options) === seconds}
+                  onClick={() => update({ seconds })}
+                >
+                  {seconds} 秒
+                </button>
+              ))}
+            </div>
+          </div>
           {!count && !loading && (
             <p role="status" className="muted small">
               {noCards}
@@ -235,119 +240,86 @@ function Lobby({ game, back, start }) {
   )
 }
 
-function Countdown({ deadline, onTimeout }) {
-  const [left, setLeft] = useState(() => deadline - Date.now())
-  const handler = useRef(onTimeout)
-  handler.current = onTimeout
+function Countdown({ deadline, seconds, onTimeout }) {
+  const [left, setLeft] = useState(() => Math.max(0, deadline - Date.now()))
+  const expire = useEffectEvent(onTimeout)
   useEffect(() => {
     const timer = setInterval(() => {
       const ms = deadline - Date.now()
       if (ms <= 0) {
         clearInterval(timer)
-        handler.current()
+        expire()
       } else setLeft(ms)
-    }, 100)
+    }, 80)
     return () => clearInterval(timer)
   }, [deadline])
+  const remaining = Math.ceil(left / 1000)
+  const fraction = Math.min(1, left / (seconds * 1000))
   return (
-    <div className={'kgClock' + (left < 5000 ? ' urgent' : '')} role="timer">
-      <Timer size={17} />
-      {Math.max(0, Math.ceil(left / 1000))} 秒
-      <i style={{ width: Math.max(0, left / (seconds * 10)) + '%' }} />
+    <div role="timer" className={'kgClock' + (remaining <= 5 ? ' urgent' : '')}>
+      <div className="kgDial">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" />
+          <circle
+            cx="24"
+            cy="24"
+            r="21"
+            pathLength="100"
+            strokeDasharray="100"
+            strokeDashoffset={100 * (1 - fraction)}
+          />
+        </svg>
+        <b key={remaining}>
+          {remaining}
+          <small>秒</small>
+        </b>
+      </div>
+      <div className="kgTrack">
+        <i style={{ transform: 'scaleX(' + fraction + ')' }} />
+      </div>
     </div>
   )
 }
 
-function AnswerForm({ question, round, input }) {
-  const { change, today } = useApp()
-  const [error, setError] = useState('')
-  const { index } = round
-  function send(skip = false, expired = false) {
-    const value = input.current.value.trim()
-    if (!skip && !expired && !/^[a-z'-]*[a-z][a-z'-]*$/.test(normalize(value))) {
-      setError('请用英文字母输入罗马音')
-      input.current.focus()
-      return
-    }
-    change((d) => submitAnswer(d, index, value, skip, today, Date.now()))
-  }
+function Burst() {
   return (
-    <>
-      {round.deadline !== null && (
-        <Countdown deadline={round.deadline} onTimeout={() => send(false, true)} />
-      )}
-      <form
-        className="kgForm"
-        onSubmit={(e) => {
-          e.preventDefault()
-          send()
-        }}
-      >
-        <label className="kgEntry">
-          <Keyboard size={22} />
-          <input
-            ref={input}
-            key={question.word}
-            defaultValue={round.draft}
-            aria-label="罗马音"
-            type="text"
-            placeholder="输入罗马音"
-            lang="en"
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={320}
-            autoFocus
-            enterKeyHint="go"
-            onChange={() => setError('')}
-            aria-invalid={!!error}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.repeat || e.nativeEvent.isComposing)) e.preventDefault()
-            }}
-          />
-        </label>
-        {error && (
-          <div role="alert" className="error small">
-            {error}
-          </div>
-        )}
-        <div className="row kgButtons">
-          <button className="secondary" type="button" onClick={() => send(true)}>
-            <SkipForward size={17} />
-            不会
-          </button>
-          <button className="primary grow" type="submit">
-            提交答案
-            <ArrowRight size={18} />
-          </button>
-        </div>
-      </form>
-    </>
+    <div aria-hidden="true" className="kgBurst">
+      {Array.from({ length: 22 }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            '--angle': (i * 360) / 22 + 'deg',
+            '--reach': 24 + ((i * 7) % 16) + 'cqi',
+            '--delay': (i % 4) * 35 + 'ms',
+          }}
+        />
+      ))}
+    </div>
   )
 }
 
-function Feedback({ question, answer, last }) {
-  const { change } = useApp()
+function Feedback({ question, answer, last, next }) {
   const ok = answer.status === 'right'
   const choices = readings(question)
   const match = choices.find((c) => c.reading === answer.reading)
-  function next() {
-    stopAudio()
-    change((d) => advance(d.kanji.round, Date.now()))
-    window.scrollTo(0, 0)
-  }
+  const [replay, setReplay] = useState(0)
+  const delay = ok && !replay ? 1800 : 3500
+  const advanceAfterFeedback = useEffectEvent(next)
+  useEffect(() => {
+    const timer = setTimeout(advanceAfterFeedback, delay)
+    return () => clearTimeout(timer)
+  }, [delay, replay])
   return (
     <div className="kgFeedback">
       <div role="status">
         <div className={'kgVerdict ' + (ok ? 'good' : 'bad')}>
-          {ok ? <Check size={18} /> : <X size={18} />} {verdict[answer.status]}
+          {ok ? <Check size={18} /> : <Timer size={18} />} {verdict[answer.status]}
           {!ok && answer.input && <span>你的输入 {answer.input}</span>}
         </div>
         <div className="line kgSolution">
           <b lang="ja">{match.reading}</b>
           <code>{romanize(match.reading).text}</code>
-          <Play text={match.reading} />
+          <Play text={match.reading} onPlay={() => setReplay((n) => n + 1)} />
         </div>
         <p>{match.meaning}</p>
         {choices.length > 1 && (
@@ -361,14 +333,14 @@ function Feedback({ question, answer, last }) {
         )}
       </div>
       <button
-        className="primary full"
-        autoFocus
+        className="kgNext full"
         onClick={next}
         onKeyDown={(e) => {
           if (e.repeat) e.preventDefault()
         }}
       >
-        {last ? '查看成绩' : '下一题'} <ArrowRight size={18} />
+        <i aria-hidden="true" key={replay} style={{ animationDuration: delay + 'ms' }} />
+        {last ? '查看成绩' : '下一题'} <ArrowRight size={16} />
       </button>
     </div>
   )
@@ -386,13 +358,40 @@ function useBeforeBack(handler) {
 }
 
 function Stage({ round }) {
-  const { change } = useApp()
+  const { change, today } = useApp()
   const input = useRef(null)
+  const [value, setValue] = useState(round.draft || '')
+  const [error, setError] = useState('')
   const [compact, setCompact] = useState(false)
   const { index, answers, items } = round
   const q = items[index],
     a = answers[index]
   const { streak, total } = scores(answers)
+  const ok = a?.status === 'right'
+  const last = index === items.length - 1
+  function send(expired = false) {
+    if (a) return
+    const now = Date.now()
+    const guess = expired ? '' : value.trim()
+    if (!expired && now < round.deadline && !/^[a-z'-]*[a-z][a-z'-]*$/.test(normalize(guess))) {
+      setError('请用英文字母输入罗马音')
+      input.current.focus()
+      return
+    }
+    const saved = change((d) => submitAnswer(d, index, guess, today, now))
+    if (!saved) return
+    setValue('')
+    if (!saved.kanji.round.answers[index]) {
+      setError('读音不对，再试一次')
+      input.current.focus()
+    } else setError('')
+  }
+  function next() {
+    stopAudio()
+    change((d) => advance(d.kanji?.round, index, Date.now()))
+    if (!last) input.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }
   function suspend() {
     stopAudio()
     change((d) => {
@@ -401,6 +400,7 @@ function Stage({ round }) {
   }
   useBeforeBack(suspend)
   useEffect(() => {
+    if (!a && round.deadline == null) change((d) => resume(d.kanji.round, Date.now()))
     const hide = () => {
       if (document.hidden) suspend()
     }
@@ -434,9 +434,9 @@ function Stage({ round }) {
             <i key={i} className={answers[i]?.status || (i === index ? 'now' : '')} />
           ))}
         </div>
-        <div className="kgScene kgPrompt">
+        <div className={'kgScene kgPrompt ' + (a ? (ok ? 'kgWin' : 'kgExpired') : '')}>
           <div className="row kgMetrics">
-            <span>
+            <span key={'score' + total}>
               <Trophy size={18} />
               {total} 分
             </span>
@@ -445,17 +445,100 @@ function Stage({ round }) {
               连击 {streak}
             </span>
           </div>
-          <h1 key={q.word} lang="ja" style={{ '--chars': Math.max([...q.word].length, 3) }}>
-            {q.word}
+          {!a && round.deadline != null && (
+            <Countdown
+              key={index}
+              deadline={round.deadline}
+              seconds={duration(round.settings)}
+              onTimeout={() => send(true)}
+            />
+          )}
+          {a && (
+            <div className="kgStamp" aria-hidden="true">
+              {ok ? <Check /> : <Timer />}
+            </div>
+          )}
+          {ok && <Burst />}
+          <h1
+            key={q.word}
+            lang="ja"
+            aria-label={q.word}
+            style={{ '--chars': Math.max([...q.word].length, 3) }}
+          >
+            {[...q.word].map((char, i) => (
+              <span key={i} style={{ '--i': Math.min(i, 5) }}>
+                {char}
+              </span>
+            ))}
           </h1>
+          {ok && <b className="kgPoints">+{100 + 10 * (streak - 1)}</b>}
         </div>
-        {a ? (
-          <Feedback answer={a} question={q} last={index === items.length - 1} />
-        ) : (
-          <AnswerForm key={index} question={q} round={round} input={input} />
-        )}
+        <div className="kgControls">
+          {/* Keep one input mounted between words so a phone keyboard can stay open. */}
+          <form
+            className={'kgForm' + (a ? ' kgWaiting' : '')}
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (a) next()
+              else send()
+            }}
+          >
+            <label className="kgEntry">
+              <Keyboard size={22} />
+              <input
+                ref={input}
+                value={value}
+                aria-label={a ? '回车继续' : '罗马音'}
+                type="text"
+                placeholder="输入罗马音"
+                lang="en"
+                autoCapitalize="none"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={320}
+                autoFocus
+                tabIndex={a ? -1 : 0}
+                aria-readonly={!!a}
+                enterKeyHint="go"
+                aria-invalid={!!error}
+                onChange={(e) => {
+                  if (a) return
+                  setError('')
+                  setValue(e.target.value)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.repeat || e.nativeEvent.isComposing))
+                    e.preventDefault()
+                }}
+              />
+            </label>
+            {!a && (
+              <>
+                <div className="kgTip">
+                  {error ? (
+                    <span key={round.retries} role="alert">
+                      <X size={15} />
+                      {error}
+                    </span>
+                  ) : (
+                    '按回车提交，限时内可以反复尝试'
+                  )}
+                </div>
+                <button
+                  className="primary full kgSubmit"
+                  type="submit"
+                  onMouseDown={(e) => e.preventDefault()}
+                >
+                  提交答案
+                  <ArrowRight size={18} />
+                </button>
+              </>
+            )}
+          </form>
+          {a && <Feedback answer={a} question={q} last={last} next={next} />}
+        </div>
       </section>
-      <p className="footerNote">{a ? '按回车继续' : '输入整个词的罗马音，按回车提交'}</p>
     </div>
   )
 }
@@ -485,6 +568,7 @@ function Results({ round, start }) {
       </button>
       <section className="panel kgBoard">
         <div className="kgScene kgFinish">
+          {correct > 0 && <Burst />}
           <Trophy size={30} />
           <h1>{missed.length ? '本轮完成' : '全对通关！'}</h1>
           <b>{total} 分</b>
@@ -520,6 +604,9 @@ function Results({ round, start }) {
                   <b lang="ja">{q.word}</b>　<span lang="ja">{c.reading}</span>　
                   <code>{romanize(c.reading).text}</code>
                   <small>{c.meaning}</small>
+                  {ok && answer.retries > 0 && (
+                    <small className="good">第 {answer.retries + 1} 次答对</small>
+                  )}
                   {!ok && (
                     <small className="bad">
                       {verdict[answer.status]} {answer.input}
