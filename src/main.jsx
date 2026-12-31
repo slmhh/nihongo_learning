@@ -33,6 +33,7 @@ import { Session, Summary } from './session'
 import './style.css'
 
 const Exams = React.lazy(() => import('./exams/Exams'))
+const Kanji = React.lazy(() => import('./kanji/Kanji'))
 
 const tabs = [
   ['home', '今日学习', House, Home],
@@ -71,7 +72,10 @@ function App({ data, error }) {
   const upcoming = lessons.find((l) => !p.lessons.includes(l.number))
   const [audioIssue, setAudioIssue] = useState(false)
   const pendingImport = useRef(false)
+  const returnFromGame = useRef('vocab')
+  const beforeBack = useRef(null)
   function go(to, replace = false) {
+    if (to === 'kanji' && page !== 'kanji') returnFromGame.current = page
     stopAudio()
     setModal('')
     if (route() !== to) history[replace ? 'replaceState' : 'pushState'](null, '', '#' + to)
@@ -97,7 +101,7 @@ function App({ data, error }) {
       .catch((err) => warn(err.message.includes('其他页面') ? err.message : saveError))
     return draft
   }
-  async function saveBook(b, builtin = false) {
+  async function saveBook(b, { builtin = false, destination = 'vocab' } = {}) {
     if (pendingImport.current) return
     pendingImport.current = true
     try {
@@ -107,7 +111,7 @@ function App({ data, error }) {
       mem.current = draft
       setP(draft)
       setBooks((prev) => [...prev.filter((x) => x.book_id !== b.book_id), b])
-      go('vocab')
+      go(destination)
       if (!builtin) notify('已导入「' + b.book_title + '」')
     } finally {
       pendingImport.current = false
@@ -179,6 +183,7 @@ function App({ data, error }) {
   }
   useEffect(() => {
     const onBack = () => {
+      beforeBack.current?.()
       stopAudio()
       setModal('')
       setPage(route())
@@ -195,7 +200,9 @@ function App({ data, error }) {
     }
   }, [])
   useEffect(() => {
-    document.title = '日语小步 · ' + (tabs.find((t) => t[0] === page)?.[1] || '学习练习')
+    document.title =
+      '日语小步 · ' +
+      (page === 'kanji' ? '汉字挑战' : tabs.find((t) => t[0] === page)?.[1] || '学习练习')
     if (page !== 'study') return
     let last = Date.now()
     function tick() {
@@ -214,6 +221,7 @@ function App({ data, error }) {
   }, [page])
   let View = tabs.find((t) => t[0] === page)?.[3] || Home
   if (page === 'study' && p.runs.length) View = Session
+  if (page === 'kanji') View = Kanji
   if (page === 'summary' && p.history.length) View = Summary
   return (
     <Context.Provider
@@ -226,6 +234,7 @@ function App({ data, error }) {
         change,
         notify,
         go,
+        beforeBack,
         begin,
         learn,
         saveBook,
@@ -242,7 +251,7 @@ function App({ data, error }) {
         setAudioIssue,
       }}
     >
-      {View !== Session && (
+      {View !== Session && !(View === Kanji && p.kanji?.round && !p.kanji.round.paused) && (
         <header className="header">
           <div className="wrap headerIn">
             <button className="brand" onClick={() => go('home')}>
@@ -291,8 +300,8 @@ function App({ data, error }) {
         </div>
       )}
       <main className="wrap" key={page}>
-        <React.Suspense fallback={<p role="status">正在打开试卷…</p>}>
-          <View />
+        <React.Suspense fallback={<p role="status">正在加载…</p>}>
+          {View === Kanji ? <Kanji back={() => go(returnFromGame.current)} /> : <View />}
         </React.Suspense>
       </main>
       {modal === 'import' && <ImportDialog save={saveBook} />}

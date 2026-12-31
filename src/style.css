@@ -680,6 +680,26 @@ nav button i {
   width: 48px;
   border-radius: 14px;
 }
+.kanjiLink > span {
+  background: var(--light);
+  color: var(--red);
+}
+@media (max-width: 510px) {
+  .wordActions {
+    gap: 6px;
+  }
+  .wordActions button {
+    padding-inline: 9px;
+    min-height: 42px;
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+@media (max-width: 355px) {
+  .wordActions button svg {
+    display: none;
+  }
+}
 .footerNote {
   text-align: center;
   color: var(--sub);

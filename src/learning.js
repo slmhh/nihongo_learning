@@ -19,6 +19,7 @@ export function initial() {
     book: firstBook,
     exams: {},
     activeExam: null,
+    kanji: null,
     muted: false,
     allowMedia: false,
     seen: {},

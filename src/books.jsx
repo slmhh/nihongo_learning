@@ -8,6 +8,7 @@ import {
   Search,
   AlertCircle,
   Repeat2,
+  Gamepad2,
 } from 'lucide-react'
 import { Modal, Empty, PageTitle, Lookup, useApp, BookSummary, Pager, LevelCredit } from './ui'
 import { readBook } from './wordbook'
@@ -162,8 +163,8 @@ export function ImportDialog({ save }) {
   )
 }
 
-export function Books() {
-  const { p, shelf, change, go, saveBook } = useApp()
+export function useChooseBook(destination) {
+  const { change, go, saveBook } = useApp()
   const [loading, setLoading] = useState('')
   const [error, setError] = useState('')
   const request = useRef(null)
@@ -177,7 +178,7 @@ export function Books() {
       setLoading(book.book_id)
       try {
         const loaded = await loadLevel(book, controller.signal)
-        if (!controller.signal.aborted) await saveBook(loaded, true)
+        if (!controller.signal.aborted) await saveBook(loaded, { builtin: true, destination })
       } catch (err) {
         if (!controller.signal.aborted)
           setError(err instanceof TypeError ? '暂时无法加载词书，请联网后重新点击。' : err.message)
@@ -186,11 +187,18 @@ export function Books() {
       }
       return
     }
+    setLoading('')
     change((d) => {
       d.book = book.book_id
     })
-    go('vocab')
+    go(destination)
   }
+  return { loading, error, choose }
+}
+
+export function Books() {
+  const { p, shelf } = useApp()
+  const { loading, error, choose } = useChooseBook('vocab')
   return (
     <>
       <PageTitle title="我的词书">
@@ -294,7 +302,13 @@ function WordList() {
   return (
     <>
       <PageTitle title="背单词">
-        <ImportButton />
+        <div className="line wordActions">
+          <button className="soft" onClick={() => go('kanji')}>
+            <Gamepad2 size={19} />
+            汉字挑战
+          </button>
+          <ImportButton />
+        </div>
       </PageTitle>
       <section className="panel vocabHead">
         <BookSummary book={book} />

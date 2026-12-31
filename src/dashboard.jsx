@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clock3,
   Flag,
+  Gamepad2,
   Layers,
   Play,
   Upload,
@@ -185,6 +186,16 @@ export function Home() {
               </button>
             </div>
           </section>
+          <button className="panel kanaLink kanjiLink row" onClick={() => go('kanji')}>
+            <span>
+              <Gamepad2 size={26} />
+            </span>
+            <div className="grow">
+              <h3>汉字挑战</h3>
+              <small>看汉字，打罗马音</small>
+            </div>
+            <ChevronRight size={20} />
+          </button>
           <button className="panel kanaLink row" onClick={() => go('kana')}>
             <span lang="ja">あ</span>
             <div className="grow">
@@ -353,7 +364,12 @@ export function Review() {
   const practice = (ids) => begin(reviewRun(shuffle(ids), cards, true))
   return (
     <>
-      <PageTitle title="复习" />
+      <PageTitle title="复习">
+        <button className="soft" onClick={() => go('kanji')}>
+          <Gamepad2 size={19} />
+          汉字挑战
+        </button>
+      </PageTitle>
       <section className="panel reviewHead">
         <Art id={15} size={100} />
         <div className="grow">
